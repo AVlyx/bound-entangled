@@ -91,6 +91,7 @@ space it lives in: `c2_otimes_c4` and `c3_otimes_c3`.
 | `orthogonal_singlet`            | ρ_F2, the second family of PPT singlets                    | [2002.12409](https://arxiv.org/abs/2002.12409)                                               |
 | `horodecki_2_by_d_generalized`  | The 2×4 Horodecki state generalized to C² ⊗ C^d            | [1203.3711](https://arxiv.org/abs/1203.3711)                                                 |
 | `breuer`                        | Breuer states on C^d ⊗ C^d, even d — bound entangled for 0 < λ ≤ 1/(d+2) | [quant-ph/0605036](https://arxiv.org/abs/quant-ph/0605036)                     |
+| `magic_simplex` | Mixtures of the d² generalized Bell states; bound entangled only for some mixing probabilities | [2406.13491](https://arxiv.org/abs/2406.13491) |
 
 ### `cm_otimes_cn` — C^m ⊗ C^n (parametric constructions)
 
@@ -137,7 +138,7 @@ the six-qubit state.
 | Path                      | Contents                                                                                                       |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | [`src/`](src)             | The Python package, published to PyPI when a GitHub release is published.                                     |
-| [`tests/`](tests)         | Checks of everything that used to come from toqito — the helpers in `utils` and the reimplemented states — entrywise against toqito. |
+| [`tests/`](tests)         | Checks of everything that used to come from toqito — the helpers in `utils` and the reimplemented states — entrywise against toqito, plus entanglement checks for the states toqito's `is_separable` misjudges. |
 | [`docs/`](docs)           | The [Zensical](https://zensical.org) site behind the documentation link, deployed to GitHub Pages on every push to `main`. |
 | [`includes/`](includes)   | One file per cited paper, with its BibTeX, pulled into the documentation's bibliography.                      |
 | [`TODO.md`](TODO.md)      | Open questions about specific states, and what has been resolved.                                             |
@@ -156,7 +157,10 @@ how `toqito`'s `is_separable` classifies it — run as doctests by `pytest`, so
 the documented behaviour and the tested behaviour cannot drift apart. A few of
 them fall through to toqito's semidefinite-programming check and take around
 ten seconds each. `tests/` pins the package's own linear algebra, and the states
-it used to take from toqito, entrywise against toqito.
+it used to take from toqito, entrywise against toqito. It also certifies
+`gen_tiles2` and `quasi_ds` with the realignment and range criteria, because
+`is_separable` (as of toqito 1.3.1) wrongly reports some of those states as
+separable.
 
 The documentation pages are generated from the docstrings: each page is the
 module docstring of one file under `src/` (the construction, its math and its
@@ -168,6 +172,14 @@ To preview the site:
 pip install -e ".[docs]"
 zensical serve
 ```
+
+## Citing
+
+If you use this package in your research, please cite it using the metadata in
+[`CITATION.cff`](CITATION.cff) (GitHub's "Cite this repository" button gives it as
+BibTeX), together with the paper that introduced each state you use. The
+[bibliography](https://avlyx.github.io/bound-entangled/bibliography/) has BibTeX
+for all of them.
 
 ## License
 

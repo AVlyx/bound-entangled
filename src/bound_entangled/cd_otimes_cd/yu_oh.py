@@ -32,8 +32,11 @@ $$
 
 with $|\Phi_d\rangle = \sum_i |ii\rangle$ the unnormalized maximally entangled
 vector, $\delta = z^2/(d-2) - xy$ and $R = d\,xy + (d-1)(d-2)\,\delta + d - 1$.
-$(x, y)$ must satisfy $x^2 + y^2 \le 1$ and $\delta > 0$, which
-`is_valid_yu_oh_input` checks.
+$(x, y)$ must satisfy $xy \ge 0$, $x^2 + y^2 \le 1$ and $\delta > 0$, which
+`is_valid_yu_oh_input` checks. These make $\rho$ a PPT state; the paper takes
+$x, y > 0$ and proves entanglement, steerability and nonlocality on successively
+smaller parts of that domain, so a valid $(x, y)$ is not automatically bound
+entangled.
 
 # References
 
@@ -128,9 +131,10 @@ def psi_k(d: int, k: int, x: float, y: float, z: float):
 def yu_oh(*, full_dim: int, x: float, y: float):
     """The Yu-Oh nonlocal bound entangled state, for local dimension d >= 3.
 
-    A family of PPT entangled states in C^d (x) C^d, parametrized by (x, y),
-    that violate a Bell inequality (hence are nonlocal despite being bound
-    entangled). See `is_valid_yu_oh_input` for the validity domain of (x, y).
+    A family of PPT states in C^d (x) C^d, parametrized by (x, y), containing
+    bound entangled states that violate a Bell inequality. Entanglement and
+    nonlocality are proved in the paper only on parts of the domain. See
+    `is_valid_yu_oh_input` for the validity domain of (x, y).
 
     Args:
         full_dim: local dimension, d >= 3.
@@ -138,7 +142,10 @@ def yu_oh(*, full_dim: int, x: float, y: float):
         y: second free parameter.
 
     Returns:
-        np.ndarray: the Yu-Oh bound entangled state.
+        np.ndarray: the Yu-Oh density matrix.
+
+    Raises:
+        ValueError: if (x, y) is not valid for this dimension.
 
     Examples:
         >>> from toqito.matrix_props import is_density
@@ -154,7 +161,7 @@ def yu_oh(*, full_dim: int, x: float, y: float):
     """
     if not is_valid_yu_oh_input(full_dim, x, y):
         raise ValueError(f"Invalid input for Yu_Oh state (x={x}, y={y})")
-    z = sqrt(1 - x**2 - y**2)
+    z = sqrt(max(0.0, 1 - x**2 - y**2))
     delta = z**2 / (full_dim - 2) - x * y
     R = full_dim * x * y + (full_dim - 1) * (full_dim - 2) * delta + full_dim - 1
 
@@ -185,12 +192,18 @@ def is_valid_yu_oh_input(full_dim: int, x: float, y: float) -> bool:
         y: second free parameter.
 
     Returns:
-        bool: True if x**2 + y**2 <= 1 and the resulting delta is positive.
+        bool: True if full_dim >= 3, x * y >= 0, x**2 + y**2 <= 1 and the
+        resulting delta is positive.
+
+    Examples:
+        >>> is_valid_yu_oh_input(3, 0.5, 0.1), is_valid_yu_oh_input(3, 0.5, -0.1)
+        (True, False)
+        >>> is_valid_yu_oh_input(3, 0.8, 0.6)
+        False
     """
-    if x**2 + y**2 > 1:
+    if full_dim < 3 or x * y < 0 or x**2 + y**2 > 1:
         return False
-    z = sqrt(1 - x**2 - y**2)
-    delta = z**2 / (full_dim - 2) - x * y
+    delta = (1 - x**2 - y**2) / (full_dim - 2) - x * y
     if delta <= 0:
         return False
     return True

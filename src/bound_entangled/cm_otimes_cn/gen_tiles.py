@@ -36,14 +36,21 @@ $$
 \rho = \frac{1}{mn - N}\Big(\mathbb{1} - \sum_{i=1}^{N} |v_i\rangle\langle v_i|\Big).
 $$
 
-!!! warning "$m = 3$, $n \ge 5$"
+!!! note "Low rank does not mean separable here"
 
-    The complement has dimension $2m - 1$, which is 5 for $m = 3$ whatever
-    $n$. From $n = 5$ on, the state is PPT with rank no larger than the local
-    dimension $n$, and `toqito`'s `is_separable` certifies it separable. So for
-    $m = 3$ only $n = 4$ gives a bound entangled state here, even though
-    Theorem 6 as stated covers every $n > 3$. A doctest on `gen_tiles2` pins
-    the $(3, 5)$ case.
+    The complement has dimension $2m - 1$ whatever $n$, so for $n \ge 2m - 1$
+    the state is PPT with rank at most $n$. That looks like the low-rank
+    criterion of Horodecki et al. (2000), by which a PPT state on
+    $\mathbb{C}^m \otimes \mathbb{C}^n$ of rank at most $\max(m, n)$ is
+    separable, but the criterion requires the state to have full local ranks.
+    This one does not: every vector of the complement has equal amplitudes on
+    Bob's levels $m, \dots, n - 1$, so Bob's support has dimension only $m + 1$,
+    which is smaller than the rank $2m - 1$. The state is entangled, as
+    Theorem 6 says. `toqito`'s `is_separable` (checked with version 1.3.1)
+    compares the rank with the full dimension $n$ and wrongly reports these
+    states as separable; a doctest on `gen_tiles2` certifies the $(3, 5)$ case
+    with the realignment criterion instead. This will be fixed in the next release of toqito
+    and this comment will be removed.
 
 # References
 
@@ -136,14 +143,25 @@ def gen_tiles2(m_n: tuple[int, int]) -> np.ndarray:
         >>> sep
         False
 
-        Note that m = 3 only yields a bound entangled state at n = 4.  The
-        complement of the basis has dimension m*n - (m*n - 2m + 1) = 2m - 1,
-        which is 5 for m = 3, so from n = 5 on the state is PPT with rank at
-        most max(m, n) and therefore separable (Horodecki et al. 2000) — the
-        basis cannot be unextendible there:
+        For n >= 2m - 1 the rank 2m - 1 is at most n, and toqito's
+        ``is_separable`` wrongly reports the state separable (see the note at
+        the top of this module).  The realignment (CCNR) criterion proves it
+        entangled: the trace norm of the realigned matrix is at most 1 for
+        every separable state. This issue will be fixed in the next release of toqito.
 
-        >>> sep, _ = is_separable(gen_tiles2((3, 5)), dim=[3, 5])
-        >>> sep
+        >>> import numpy as np
+        >>> state = gen_tiles2((3, 5))
+        >>> is_ppt(state, dim=[3, 5])
         True
+        >>> realigned = state.reshape(3, 5, 3, 5).transpose(0, 2, 1, 3).reshape(9, 25)
+        >>> bool(np.linalg.norm(realigned, "nuc") > 1.01)
+        True
+
+        Bob's support has dimension m + 1 = 4, below the rank 5, so the low-rank
+        separability criterion does not apply:
+
+        >>> bob = np.einsum("ijil->jl", state.reshape(3, 5, 3, 5))
+        >>> int(np.linalg.matrix_rank(bob)), int(np.linalg.matrix_rank(state))
+        (4, 5)
     """
     return upb(gen_tiles2_basis(m_n))

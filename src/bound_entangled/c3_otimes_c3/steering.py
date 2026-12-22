@@ -69,6 +69,9 @@ def steering_state(m1: float, m2: float) -> np.ndarray:
     Returns:
         np.ndarray: the steerable bound entangled state.
 
+    Raises:
+        ValueError: if (m1, m2) lies outside that region.
+
     Examples:
         >>> from toqito.matrix_props import is_density
         >>> from toqito.state_props import is_ppt, is_separable
@@ -81,7 +84,9 @@ def steering_state(m1: float, m2: float) -> np.ndarray:
         >>> sep
         False
     """
-    m3 = sqrt((1 - m1**2 - m2**2) / 2)
+    if m1 < 0 or m2 < 0 or m1**2 + m2**2 + m1 * m2 > 1 + 1e-12:
+        raise ValueError(f"requires m1, m2 >= 0 and m1**2 + m2**2 + m1*m2 <= 1, got m1={m1}, m2={m2}")
+    m3 = sqrt(max(0.0, 1 - m1**2 - m2**2) / 2)
 
     psi_1 = np.zeros(9, dtype=np.float64)
     psi_2 = np.zeros(9, dtype=np.float64)

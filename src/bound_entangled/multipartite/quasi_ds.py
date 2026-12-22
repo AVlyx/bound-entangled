@@ -34,13 +34,20 @@ $$
 
 The computational-basis state is $V \rho(Z) V^{\mathsf T}$.
 
-!!! note "What the doctests can and cannot see"
+!!! note "Entangled across every cut"
 
     The theorem proves the state is extreme in the PPT set and so *not fully
-    separable* — a claim about the $n$-party split. Every bipartite cut of the
-    state is separable, so a bipartite `is_separable` call says nothing about
-    what makes it interesting; the doctests assert only the PPT property across
-    the cuts.
+    separable*. Because the state is supported on the symmetric subspace, this
+    makes it entangled across every bipartition: a symmetric vector that is a
+    product across some cut has the form $|e\rangle^{\otimes n}$, so a symmetric
+    state separable across one cut is fully separable. Being PPT across every
+    cut, it is therefore bound entangled across every cut.
+
+    `toqito`'s `is_separable` (checked with version 1.3.1) wrongly reports the
+    cuts as separable, because it compares the rank $n + 1$ with the full local
+    dimension instead of the dimension of the local support, which is only
+    $k + 1$ for $k$ qubits. The test suite checks the entanglement with the
+    range criterion instead.
 
 # References
 
@@ -169,13 +176,11 @@ def quasi_ds(n: int, z: float, sigma: Literal[-1, 1]) -> np.ndarray:
         >>> is_ppt(state, dim=[4, 8])
         True
 
-        There is deliberately no separability assertion here.  What Theorem 5.1
-        proves is that the state is extreme in the PPT set and therefore *not
-        fully separable*; it makes no claim that any individual bipartite cut
-        is entangled, and indeed every cut is separable (PPT with rank
-        ``<= max(dA, dB)``).  A bipartite `is_separable` call would return
-        ``True`` and say nothing about the property that makes this state
-        interesting.
+        The state is nevertheless entangled across both cuts, since it is
+        symmetric and not fully separable (see the note at the top of this
+        module).  toqito's ``is_separable`` wrongly returns ``True`` here;
+        ``tests/test_entanglement.py`` checks the entanglement with the range
+        criterion.
     """
     assert n % 2 == 1 and n >= 5, "n must be an odd integer >= 5 (n = 2K + 1, K > 1)"
     assert z > 0, "z must lie in the open interval (0, inf)"

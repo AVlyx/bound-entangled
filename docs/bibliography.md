@@ -52,6 +52,8 @@ the arXiv listing of its eprint.
 
 --8<-- "refs/breuer2006.md"
 
+--8<-- "refs/horodecki1999.md"
+
 ## Multipartite
 
 --8<-- "refs/smolin2001.md"

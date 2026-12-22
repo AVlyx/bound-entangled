@@ -11,7 +11,12 @@ with the witness string it returns alongside it.
 A `True` is a certificate: every path returning it cites a sufficient condition
 for separability (`rank <= max(dA, dB)` with PPT, PPT with dA*dB <= 6, the
 Gurvits-Barnum ball, Cariello, Johnston, Hildebrand, an explicit product-state
-decomposition, the inner DPS cone). Those are theorems.
+decomposition, the inner DPS cone). Those are theorems,
+but toqito 1.3.1 misapplies the first: the theorem needs the state to have full
+local ranks, and toqito compares the rank with `max(dA, dB)` without checking
+that. **A `True` citing `rank(rho) <= max(d_A, d_B)` is wrong whenever the state
+lives on smaller local supports**, as `gen_tiles2` and `quasi_ds` do.
+`gen_tiles2((3, 5))` is a minimal reproduction. To be reported upstream.
 
 A `False` is **not** automatically a certificate. It is also the catch-all
 fallback: when every implemented criterion comes up empty the function returns
@@ -43,21 +48,13 @@ pin the PPT threshold at d = 4 and the witness value.
 
 ## Possible errors
 
-### `gen_tiles2` — C^m ⊗ C^n ([quant-ph/9908070](https://arxiv.org/abs/quant-ph/9908070), Thm. 6)
+### `gen_tiles2` — C^m ⊗ C^n ([quant-ph/9908070](https://arxiv.org/abs/quant-ph/9908070), Thm. 6) — resolved
 
-For **m = 3 and n ≥ 5 the resulting state is provably separable**, so the basis
-cannot be unextendible there. The complement of the basis has dimension
-`m*n - (m*n - 2m + 1) = 2m - 1`, which is 5 for m = 3 regardless of n; from
-n = 5 the state is PPT with rank ≤ max(m, n), and PPT + rank ≤ max(dA, dB)
-implies separable (Horodecki et al. 2000, a rigorous criterion). Only `(3, 4)`
-works for m = 3.
-
-The current guard enforces `n > 3, m >= 3, n >= m`, which is exactly what
-Theorem 6 (Section V B) states — no constraint was dropped. The paper presents
-GenTiles2 as a conjecture and points to its Ref. [20] for the proof, so the
-conflict is with the stated theorem itself; check Ref. [20] before narrowing the
-guard. Pinned as a passing doctest on `gen_tiles2` so it is recorded rather than
-hidden.
+An earlier version of this file, the docs and a doctest said the state was
+separable for m = 3 and n ≥ 5, against Theorem 6. That was the toqito error
+described above: Bob's support has dimension m + 1 = 4, below the rank 5, so the
+low-rank criterion does not apply. The realignment criterion proves the states
+entangled (`tests/test_entanglement.py`), and the theorem stands.
 
 ### `piani` — C⁴ ⊗ C⁴ ([quant-ph/0411095](https://arxiv.org/abs/quant-ph/0411095)) — resolved
 
@@ -99,28 +96,14 @@ J. Tura, A. Sanpera, "Entangled symmetric states and copositive matrices",
 Quantum 5, 561 (2021), is no longer in the tree. Implement it from that paper or
 drop this entry.
 
-### `magic_simplex` — C^d ⊗ C^d ([2406.13491](https://arxiv.org/abs/2406.13491), Defs. 2.9-2.10)
+## Notes on individual states
 
-`src/bound_entangled/cd_otimes_cd/magic_simplex.py` is not exported and does not
-run yet: the accumulator is allocated as `(d, d)` but each Bell projector is
-`(d², d²)`, so every call raises a broadcasting `ValueError`. It has no doctest
-and is left out of the docs until it works.
+### `quasi_ds` — multipartite ([1706.09423](https://arxiv.org/abs/1706.09423)) — resolved
 
-## Not bugs, but the tests cannot see what matters
-
-### `quasi_ds` — multipartite ([1706.09423](https://arxiv.org/abs/1706.09423))
-
-Separable across every cut checked — `n=5` at both 1|4 and 2|3 — each certified
-rigorously by PPT + rank ≤ max(dA, dB). This is expected rather than suspicious:
-Theorem 5.1 proves the state is extreme in the PPT set and therefore *not fully
-separable*, which is a claim about the n-party split, not about any bipartite
-cut. So unlike `smolin` and `generalized_smolin`, no bipartite cut distinguishes
-it, and nothing currently tests the property that actually makes it interesting.
-
-Worth working out which multipartite entanglement criterion detects it — the
-paper's own route is extremality in the PPT set, via the ranks
-`(n+1, 2n, ..., 2n, 2n-1)` that Theorem 5.1 predicts and that the construction
-does reproduce.
+Previously described as separable across every cut, again because of the toqito
+error. The state is symmetric, so separability across any one cut would make it
+fully separable, which Theorem 5.1 excludes: it is entangled across every cut.
+`tests/test_entanglement.py` checks this with the range criterion.
 
 ### `grid_state`, `generalized_grid_state` — generic constructors
 
@@ -160,12 +143,12 @@ state is **not** bound entangled. Fine, but there is no guard or note; d ≥ 4 i
 the meaningful range. The d = 4 equivalence with toqito's C² ⊗ C⁴ Horodecki
 state (up to an anti-diagonal transpose) is verified and now a doctest.
 
-### `steering_state` — C³ ⊗ C³ ([1405.0262](https://arxiv.org/abs/1405.0262))
+### `steering_state` — C³ ⊗ C³ ([1405.0262](https://arxiv.org/abs/1405.0262)) — resolved
 
 The weights of Eqs. (18)-(19) are non-negative only for `m1, m2 >= 0` with
 `m1² + m2² + m1·m2 <= 1`; the docstring used to say `m1² + m2² <= 1`, which lets
 through e.g. `(0.6, 0.6)`, whose result has a negative eigenvalue. The
-docstring is fixed, but there is still no guard.
+docstring is fixed, and the factory now raises `ValueError` outside the region.
 
 ### `random_PPT` — C^m ⊗ C^n
 
