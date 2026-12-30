@@ -12,10 +12,10 @@ authors:
   #   given-names: "Otfried"
   #   affiliation: "Naturwissenschaftlich-Technische Fakultät, Universität Siegen, Walter-Flex-Straße 3, 57068 Siegen, Germany"
   #   orcid: "https://orcid.org/0000-0002-6033-0867"
-  # - family-names: "Rico"
-  #   given-names: "Albert"
-  #   affiliation: "Naturwissenschaftlich-Technische Fakultät, Universität Siegen, Walter-Flex-Straße 3, 57068 Siegen, Germany"
-  #   orcid: "https://orcid.org/0000-0001-8211-499X"
+  - family-names: "Rico"
+    given-names: "Albert"
+    affiliation: "Naturwissenschaftlich-Technische Fakultät, Universität Siegen, Walter-Flex-Straße 3, 57068 Siegen, Germany"
+    orcid: "https://orcid.org/0000-0001-8211-499X"
 version: 0.3.1
 license: MIT
 repository-code: "https://github.com/AVlyx/bound-entangled"
